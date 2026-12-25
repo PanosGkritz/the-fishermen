@@ -9,6 +9,9 @@
 - Repo: https://github.com/PanosGkritz/the-fishermen (δημόσιο), branch `master`
 - Τοπικός φάκελος: `C:\Users\grija\fishermen` (Windows)
 - Deploy: Vercel, αυτόματα με κάθε push στο `master`
+- Social: Instagram @thefsrmen, X @thefishermen_, TikTok @thefsrmen. Δημόσιο email: thefishermen2026@gmail.com
+
+Περιεχόμενο: αναλύσεις παικτών, αγώνων και ομάδων, άρθρα στρατηγικής, scouting reports σε μορφή «Case #N» και posts για τα social. Στόχος: 1 post στο Instagram την εβδομάδα και 1 άρθρο στο site κάθε 15 μέρες.
 
 ## Πώς δουλεύουμε
 
@@ -18,6 +21,9 @@
 - Πριν από κάθε commit τρέξε `npm run lint` και `npm run build`. Αν αποτύχει κάποιο, το διορθώνουμε πριν το push.
 - Μην πειράζεις, εμφανίζεις ή κάνεις commit αρχεία `.env*`. Δεν βάζουμε tokens ή κλειδιά μέσα στον κώδικα, γιατί το repo είναι δημόσιο.
 - Design: καθαρό και φυσικό, να μη θυμίζει AI template. Λίγα bold, χωρίς υπερβολικά gradients και emoji.
+- Μικρές, στοχευμένες αλλαγές. Καμία νέα βιβλιοθήκη αν κάτι που υπάρχει ήδη κάνει τη δουλειά.
+- Λίστες που θα διαβάσω στο κινητό: μικρές και αριθμημένες, όχι πίνακες.
+- Μην πειράζεις το block ανάμεσα στα `BEGIN/END:nextjs-agent-rules` στο `AGENTS.md`. Το ξαναγράφει το `next dev`.
 
 ## Stack
 
@@ -26,6 +32,8 @@
 - Tailwind CSS v4 μέσω `@tailwindcss/turbopack`. Στυλ στο `app/globals.css`.
 - Sanity v5 + `next-sanity`. Το Studio φορτώνει στο `app/studio/[[...tool]]/page.tsx`.
 - Fonts: Geist και Geist Mono (`app/layout.tsx`).
+- Υπάρχει και το `styled-components` στα dependencies.
+- Κείμενα άρθρων ως Portable Text (`@portabletext/react`), εικόνες μέσω `@sanity/image-url`.
 
 ## Εντολές
 
@@ -74,7 +82,7 @@ git push origin master
 - `playerAnalysis`: σχετίζεται με `player`. Έχει `analysisType`, `body`, `featured` κ.ά.
 - `category`, `author`
 
-Όταν αλλάζεις ένα schema, έλεγξε και το αντίστοιχο query στο `queries.ts` και τη σελίδα που το εμφανίζει.
+Όταν αλλάζεις ένα schema, έλεγξε και το αντίστοιχο query στο `queries.ts` και τη σελίδα που το εμφανίζει. Πριν από την αλλαγή, πες μου τι θα πάθει το περιεχόμενο που υπάρχει ήδη, π.χ. αν ένα πεδίο σβήνεται ή μετονομάζεται. Ένα νέο query μπαίνει στο `queries.ts`, όχι μέσα στη σελίδα.
 
 ## Περιορισμοί
 
@@ -82,6 +90,18 @@ git push origin master
 - Το dataset είναι δημόσιο. Ό,τι γίνεται publish μπορεί να το διαβάσει οποιοσδήποτε.
 - Τα αρχεία βίντεο τρώνε το δωρεάν όριο αποθήκευσης και bandwidth. Για μεγάλα βίντεο προτιμάμε το `videoUrl` αντί για upload.
 - Βίντεο από τηλεοπτικές μεταδόσεις (π.χ. Magenta TV) θέλουν άδεια χρήσης. Ένα disclaimer δεν αρκεί.
+
+## Στυλ περιεχομένου
+
+- Instagram captions: ενότητες με emoji ως επικεφαλίδες, στα ελληνικά και στα αγγλικά, έως 2.200 χαρακτήρες (μέτρα τους πριν τα δώσεις), συγκεκριμένα συμπεράσματα με τα δεδομένα του παίκτη, και branded footer στο τέλος. Τα emoji επιτρέπονται μόνο στα captions, όχι στο site.
+- Ορολογία scouting: xG, xA, half-space creator, advanced 8, pressing, carry, big chances created.
+- Γραφήματα (radar/pizza, συγκρίσεις παικτών): matplotlib σε 1080×1080 για το Instagram.
+- Άρθρα αναλύσεων: στο τέλος, σύντομο συμπέρασμα σε τρεις προτάσεις.
+
+## Εργαλεία σε αυτό το laptop
+
+- Agent Reach (`agent-reach`): YouTube (υπότιτλοι από highlights και συνεντεύξεις), GitHub και web, για έρευνα πριν από ένα scouting report. Reddit, X και Instagram ενεργοποιούνται με `agent-reach add <channel>`, αλλά ρώτα με πρώτα.
+- Ponytail plugin: `/ponytail-review` πριν από commit, `/ponytail-audit` για όλο το site.
 
 ## Εκκρεμότητες
 
