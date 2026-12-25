@@ -1,7 +1,10 @@
-// Οι τίτλοι στο Sanity έχουν μερικές φορές emoji για τα social. Στο site δεν τα δείχνουμε.
+// Τα κείμενα στο Sanity έχουν μερικές φορές emoji για τα social. Στο site δεν τα δείχνουμε.
+export function stripEmoji(text: string) {
+  return text.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, '')
+}
+
 export function cleanText(text?: string | null) {
-  return (text || '')
-    .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, '')
+  return stripEmoji(text || '')
     .replace(/\s+/g, ' ')
     // Κρατάει τα σκορ («0-0») στην ίδια γραμμή.
     .replace(/(\d)-(?=\d)/g, '$1\u2060-\u2060')

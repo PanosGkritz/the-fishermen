@@ -75,6 +75,7 @@ export const postBySlugQuery = defineQuery(`
     publishedAt <= now()
   ][0] {
     _id,
+    _type,
     title,
     "slug": slug.current,
     excerpt,
@@ -387,10 +388,7 @@ export const homepageQuery = defineQuery(`{
     excerpt,
     section,
     publishedAt,
-    mainImage {
-      ...,
-      "dimensions": asset->metadata.dimensions
-    }
+    mainImage
   },
   "scouting": *[
     _type in ["scoutingReport", "playerAnalysis"] &&
