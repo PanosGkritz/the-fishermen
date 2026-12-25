@@ -2,7 +2,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { PortableText } from '@portabletext/react'
+import { PortableText, type PortableTextBlock } from '@portabletext/react'
 import { client } from '@/sanity/lib/client'
 import { playerAnalysisBySlugQuery } from '@/sanity/lib/queries'
 import { urlFor } from '@/sanity/lib/image'
@@ -27,7 +27,7 @@ type AnalysisData = {
     }
     alt?: string
   }
-  body?: any[]
+  body?: PortableTextBlock[]
   player?: {
     name?: string
     slug?: string
@@ -51,7 +51,11 @@ const typeLabels: Record<string, string> = {
 
 const portableTextComponents = {
   types: {
-    image: ({ value }: { value: any }) => {
+    image: ({
+      value,
+    }: {
+      value: { asset?: { _ref?: string }; alt?: string; caption?: string }
+    }) => {
       if (!value?.asset) return null
 
       return (

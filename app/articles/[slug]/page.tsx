@@ -3,7 +3,10 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
-import type { PortableTextComponents } from '@portabletext/react'
+import type {
+  PortableTextBlock,
+  PortableTextComponents,
+} from '@portabletext/react'
 import { client } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
 import { postBySlugQuery } from '@/sanity/lib/queries'
@@ -42,7 +45,7 @@ type Article = {
   videoUrl?: string
   mainImage?: ArticleImage
   gallery?: ArticleImage[]
-  body?: any[]
+  body?: PortableTextBlock[]
   authorName?: string
 }
 

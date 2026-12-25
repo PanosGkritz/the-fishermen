@@ -1,3 +1,4 @@
+import Link from 'next/link'
 
 export default function OFIArticlePage() {
   return (
@@ -42,7 +43,7 @@ export default function OFIArticlePage() {
       {/* ARTICLE CONTENT */}
       <article className="mx-auto max-w-3xl px-6 py-20">
         <p className="text-xl leading-9 text-[#d5dadd]">
-          OFI's rise is not simply a story about results. It is a story about
+          OFI&apos;s rise is not simply a story about results. It is a story about
           identity.
         </p>
 
@@ -77,12 +78,12 @@ export default function OFIArticlePage() {
 
         <p className="mt-6 text-base leading-8 text-[#aeb9bd]">
           Pressing is not simply about running towards the ball. The best
-          pressing teams manipulate the opponent's options before the pressure
+          pressing teams manipulate the opponent&apos;s options before the pressure
           actually arrives.
         </p>
 
         <p className="mt-6 text-base leading-8 text-[#aeb9bd]">
-          OFI's structure allows the first defender to influence where the
+          OFI&apos;s structure allows the first defender to influence where the
           opposition can play, while the players behind him close the next
           available options.
         </p>
@@ -122,7 +123,7 @@ export default function OFIArticlePage() {
         </h2>
 
         <p className="mt-6 text-base leading-8 text-[#aeb9bd]">
-          OFI's story is interesting precisely because it offers something
+          OFI&apos;s story is interesting precisely because it offers something
           larger than one successful season.
         </p>
 
@@ -160,12 +161,12 @@ export default function OFIArticlePage() {
       <footer className="border-t border-[#294052] bg-[#071827] px-6 py-10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 text-xs text-[#9daab0] md:flex-row">
           <div>
-            <a
+            <Link
               href="/"
               className="font-semibold tracking-[0.15em] text-[#eee8da] transition-colors hover:text-[#bdb5a5]"
             >
               THE FISHERMEN
-            </a>
+            </Link>
 
             <p className="mt-2">
               Scouting · Analysis · Recruitment

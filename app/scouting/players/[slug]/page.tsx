@@ -1,13 +1,35 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { PortableText } from '@portabletext/react'
+import { PortableText, type PortableTextBlock } from '@portabletext/react'
 import { client } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
 import { playerProfileBySlugQuery } from '@/sanity/lib/queries'
 
 type PlayerPageProps = {
   params: Promise<{ slug: string }>
+}
+
+type PlayerReport = {
+  _id: string
+  title: string
+  slug?: string
+  excerpt?: string
+  publishedAt?: string
+  lastWatchedMatch?: string
+  strengths?: string[]
+  weaknesses?: string[]
+  developmentAreas?: string[]
+  roleFit?: string
+  recommendation?: string
+  ratings?: {
+    technical?: number
+    tactical?: number
+    physical?: number
+    mental?: number
+  }
+  videoUrl?: string
+  body?: PortableTextBlock[]
 }
 
 async function PlayerContent({ slug }: { slug: string }) {
@@ -19,7 +41,7 @@ async function PlayerContent({ slug }: { slug: string }) {
     ? urlFor(player.photo).width(1000).height(1200).fit('crop').url()
     : null
 
-  const reports = player.scoutingReports ?? []
+  const reports: PlayerReport[] = player.scoutingReports ?? []
 
   return (
     <main className="min-h-screen bg-[#071827] text-[#eee8da]">
@@ -127,7 +149,7 @@ async function PlayerContent({ slug }: { slug: string }) {
             </p>
           ) : (
             <div className="mt-8 space-y-6">
-              {reports.map((report: any, index: number) => (
+              {reports.map((report, index) => (
                 <article
                   key={report._id}
                   className="border border-[#294052] bg-[#0b2030] p-6 transition-colors duration-300 hover:border-[#526a78] md:p-9"

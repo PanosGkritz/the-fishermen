@@ -2,7 +2,11 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { PortableText, type PortableTextComponents } from '@portabletext/react'
+import {
+  PortableText,
+  type PortableTextBlock,
+  type PortableTextComponents,
+} from '@portabletext/react'
 
 import { client } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
@@ -46,7 +50,7 @@ type Report = {
   ratings?: RatingSet
   videoUrl?: string
   mainImage?: SanityImage
-  body?: any[]
+  body?: PortableTextBlock[]
   player?: {
     name?: string
     slug?: string
