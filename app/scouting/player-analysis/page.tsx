@@ -1,60 +1,51 @@
+import type { Metadata } from 'next'
 
-import { Suspense } from 'react'
-import Link from 'next/link'
-import { client } from '@/sanity/lib/client'
+import FilterableGrid from '@/app/components/FilterableGrid'
+import { EmptyNote, PageHeader, cardGrid, type Player } from '@/app/components/listing'
+import { ScoutingCard, container, type Entry } from '@/app/components/story'
+import { fetchContent } from '@/sanity/lib/fetch'
 import { playerAnalysisListQuery } from '@/sanity/lib/queries'
-import PlayerAnalysisList from './PlayerAnalysisList'
 
-async function PlayerAnalysisContent() {
-    const analyses = await client.fetch(playerAnalysisListQuery)
+export const metadata: Metadata = { title: 'Player analysis' }
 
-    return <PlayerAnalysisList analyses={analyses ?? []} />
-}
+type PlayerAnalysis = Entry & { analysisType?: string; player?: Pick<Player, 'name' | 'club'> }
 
-function PlayerAnalysisFallback() {
-    return (
-        <p className="py-12 text-sm text-[#9daab0]">
-            Loading analyses...
-        </p>
-    )
-}
+const types = [
+  { value: 'playingStyle', label: 'Playing style' },
+  { value: 'tactical', label: 'Tactical analysis' },
+  { value: 'technical', label: 'Technical analysis' },
+  { value: 'matchBased', label: 'Match analysis' },
+]
 
-export default function PlayerAnalysisPage() {
-    return (
-        <main className="min-h-screen bg-[#f5f1e8] text-[#10202b]">
-            <section className="bg-[#071827] text-[#eee8da]">
-                <div className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-24">
-                    <p className="mb-4 text-xs tracking-[0.3em] text-[#bdb5a5]">
-                        The Fishermen / Scouting
-                    </p>
+export default async function PlayerAnalysisPage() {
+  const analyses = await fetchContent<PlayerAnalysis[]>(playerAnalysisListQuery)
 
-                    <h1 className="max-w-4xl font-serif text-4xl leading-tight md:text-6xl">
-                        Player Analysis
-                    </h1>
-
-                    <div className="mt-6 flex flex-col gap-6 border-b border-[#294052] pb-10 md:flex-row md:items-center md:justify-between">
-                        <p className="max-w-2xl text-base leading-7 text-[#9daab0] md:text-lg">
-                            Σε βάθος ανάλυση των χαρακτηριστικών των παικτών, των τεχνικών τους ικανοτήτων,
-                             της τακτικής τους συμπεριφοράς και των εμφανίσεών τους στους αγώνες.
-                        </p>
-
-                        <Link
-                            href="/scouting"
-                            className="inline-flex min-h-[52px] shrink-0 items-center justify-center self-start border border-[#294052] px-6 py-3 text-xs tracking-[0.18em] text-[#eee8da] transition-colors duration-300 hover:border-[#bdb5a5] hover:bg-[#102738] md:self-center"
-                        >
-                            Back to Scouting
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            <section className="bg-[#f5f1e8] px-6 pb-16 pt-10 text-[#10202b] md:px-10">
-                <div className="mx-auto max-w-7xl">
-                    <Suspense fallback={<PlayerAnalysisFallback />}>
-                        <PlayerAnalysisContent />
-                    </Suspense>
-                </div>
-            </section>
-        </main>
-    )
+  return (
+    <main>
+      <PageHeader title="Player analysis">
+        Σε βάθος ανάλυση των χαρακτηριστικών των παικτών, των τεχνικών τους ικανοτήτων, της τακτικής
+        τους συμπεριφοράς και των εμφανίσεών τους στους αγώνες.
+      </PageHeader>
+      <div className={`${container} pb-14 md:pb-22`}>
+        {analyses.length ? (
+          <>
+            <h2 className="sr-only">Αναλύσεις</h2>
+            <FilterableGrid
+              searchLabel="Αναζήτηση παίκτη ή ομάδας"
+              types={types}
+              className={cardGrid}
+              items={analyses.map((analysis) => ({
+                key: analysis._id,
+                text: `${analysis.title} ${analysis.player?.name ?? ''} ${analysis.player?.club ?? ''}`,
+                type: analysis.analysisType,
+                card: <ScoutingCard entry={analysis} />,
+              }))}
+            />
+          </>
+        ) : (
+          <EmptyNote>Οι πρώτες αναλύσεις παικτών ετοιμάζονται.</EmptyNote>
+        )}
+      </div>
+    </main>
+  )
 }

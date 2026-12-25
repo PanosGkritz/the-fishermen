@@ -1,11 +1,12 @@
-import { cacheLife } from 'next/cache'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { cleanText, formatDate, formatTitle } from '@/app/lib/format'
-import { client } from '@/sanity/lib/client'
+import { fetchContent } from '@/sanity/lib/fetch'
 import { imageSize, urlFor, type SanityImage } from '@/sanity/lib/image'
 import { homepageQuery } from '@/sanity/lib/queries'
+
+import { button, container, displayTitle, zoom } from './story-styles'
 
 export type Entry = {
   _id: string
@@ -14,8 +15,10 @@ export type Entry = {
   slug: string
   excerpt?: string
   section?: string
+  analysisCategory?: string
   publishedAt: string
   mainImage?: SanityImage
+  localImage?: string
 }
 
 export type Photo = {
@@ -26,22 +29,17 @@ export type Photo = {
   alt: string
 }
 
-export const container = 'mx-auto max-w-[1360px] px-5 md:px-10 lg:px-14'
-export const displayTitle = 'font-display font-extrabold uppercase text-balance'
-export const button =
-  'inline-block rounded-full border border-chalk px-[26px] py-3.5 font-semibold transition-colors hover:bg-soft hover:text-navy'
+export { button, container, displayTitle }
 
-// Αν το Sanity δεν απαντήσει, το Next.js κρατάει την τελευταία σωστή εκδοχή της σελίδας.
-export async function getHomepage(): Promise<{ posts: Entry[]; scouting: Entry[] }> {
-  'use cache'
-  cacheLife({ stale: 300, revalidate: 60 })
-
-  return client.fetch(homepageQuery)
+export function getHomepage() {
+  return fetchContent<{ posts: Entry[]; scouting: Entry[] }>(homepageQuery)
 }
 
 export function entryHref(entry: Entry) {
   if (entry._type === 'scoutingReport') return `/scouting/reports/${entry.slug}`
   if (entry._type === 'playerAnalysis') return `/scouting/player-analysis/${entry.slug}`
+  // Τα άρθρα με εικόνα από το public είναι σελίδες γραμμένες στον κώδικα.
+  if (entry.localImage) return `/analysis/${entry.slug}`
   return `/articles/${entry.slug}`
 }
 
@@ -50,7 +48,15 @@ function entryLabel(entry: Entry) {
   if (entry._type === 'playerAnalysis') return 'Player analysis'
   if (entry.section === 'scouting') return 'Scouting'
   if (entry.section === 'recruitment') return 'Recruitment'
+  if (entry.analysisCategory === 'teamAnalysis') return 'Team analysis'
+  if (entry.analysisCategory === 'matchAnalysis') return 'Match analysis'
+  if (entry.analysisCategory === 'dataPerformance') return 'Data & performance'
   return 'Analysis'
+}
+
+// «Lutfi Dalipi | SCOUTING REPORT»: το είδος φαίνεται ήδη πάνω από τον τίτλο.
+export function shortTitle(entry: Entry) {
+  return formatTitle(entry.title.replace(/\s*[|/]\s*scouting report\s*$/i, ''))
 }
 
 export function EntryMeta({ entry, stacked }: { entry: Entry; stacked?: boolean }) {
@@ -64,25 +70,27 @@ export function EntryMeta({ entry, stacked }: { entry: Entry; stacked?: boolean 
   )
 }
 
-function Thumbnail({
+export function Thumbnail({
   image,
   width,
   height,
+  src = image?.asset && urlFor(image).width(width).height(height).auto('format').url(),
   className,
 }: {
   image?: SanityImage
+  src?: string
   width: number
   height: number
   className: string
 }) {
   return (
     <div className={`overflow-hidden rounded bg-line ${className}`}>
-      {image?.asset && (
+      {src && (
         <img
-          src={urlFor(image).width(width).height(height).auto('format').url()}
+          src={src}
           alt=""
           loading="lazy"
-          className="h-full w-full object-cover object-[50%_25%]"
+          className={`h-full w-full object-cover object-[50%_25%] ${zoom}`}
         />
       )}
     </div>
@@ -106,17 +114,35 @@ export function leadPhoto(image?: SanityImage): Photo | undefined {
 
 export function StoryHeader({
   entry,
+  meta,
   photo,
   href,
   children,
 }: {
-  entry: Entry
+  entry: Pick<Entry, 'title' | 'excerpt'>
+  meta: ReactNode
   photo?: Photo
   href?: string
   children?: ReactNode
 }) {
   const landscape = !photo || photo.width > photo.height
   const title = formatTitle(entry.title)
+
+  const frame = 'block overflow-hidden rounded md:ml-auto'
+  // Μια μικρή φωτογραφία δεν τεντώνεται πάνω από μιάμιση φορά το μέγεθός της.
+  // Στην αρχική έχει και όριο ύψους (460px), για να τελειώνει περίπου μαζί με το κείμενο χωρίς να κόβεται.
+  const frameSize = photo && {
+    maxWidth: Math.min(photo.width * 1.5, href ? (460 * photo.width) / photo.height : Infinity),
+  }
+  const image = photo && (
+    <img
+      {...photo}
+      alt={photo.alt}
+      sizes={landscape ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 38vw, 100vw'}
+      fetchPriority="high"
+      className={`h-auto w-full ${href ? zoom : ''}`}
+    />
+  )
 
   return (
     <header
@@ -125,27 +151,42 @@ export function StoryHeader({
       }`}
     >
       <div className={photo ? '' : 'md:col-span-2'}>
-        <EntryMeta entry={entry} />
+        {meta}
         <h1
-          className={`${displayTitle} mt-2.5 text-[clamp(42px,12.4vw,72px)] leading-[0.9] md:mt-4 ${
+          className={`mt-3 text-balance font-semibold leading-[1.14] tracking-[-0.015em] text-[clamp(30px,8.2vw,42px)] md:mt-5 ${
             landscape
-              ? 'md:text-[clamp(46px,5.8vw,86px)]'
-              : 'md:text-[clamp(46px,6.3vw,92px)]'
+              ? 'md:text-[clamp(32px,3.2vw,46px)]'
+              : 'md:text-[clamp(34px,3.6vw,52px)]'
           }`}
         >
-          {href ? <Link href={href}>{title}</Link> : title}
+          {href ? (
+            <Link href={href} className="decoration-2 underline-offset-[6px] hover:underline">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
         </h1>
       </div>
 
       {photo && (
         <div className="mt-6 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0">
-          <img
-            {...photo}
-            alt={photo.alt}
-            sizes={landscape ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 38vw, 100vw'}
-            fetchPriority="high"
-            className="h-auto w-full rounded"
-          />
+          {href ? (
+            <Link href={href} className={`${frame} group relative`} style={frameSize}>
+              {image}
+              <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy/75 to-transparent p-3 pt-20">
+                <span
+                  className={`${button} bg-chalk py-2.5! text-navy group-hover:bg-soft`}
+                >
+                  Διάβασε την ανάλυση
+                </span>
+              </span>
+            </Link>
+          ) : (
+            <div className={frame} style={frameSize}>
+              {image}
+            </div>
+          )}
         </div>
       )}
 
@@ -193,6 +234,7 @@ export function ArticleRow({ entry }: { entry: Entry }) {
         </div>
         <Thumbnail
           image={entry.mainImage}
+          src={entry.localImage}
           width={640}
           height={400}
           className="aspect-square md:aspect-[16/10]"
@@ -214,11 +256,32 @@ export function ScoutingCard({ entry }: { entry: Entry }) {
         />
         <EntryMeta entry={entry} />
         <h3 className="mt-1 text-balance font-display text-[32px] font-bold leading-[1.02] decoration-2 underline-offset-[5px] group-hover:underline md:text-4xl md:leading-[1.02]">
-          {/* «Lutfi Dalipi | SCOUTING REPORT»: το είδος φαίνεται ήδη από πάνω. */}
-          {formatTitle(entry.title.split(/\s[|/]\s/)[0])}
+          {shortTitle(entry)}
         </h3>
         <p className="mt-2.5 line-clamp-3 text-soft">{cleanText(entry.excerpt)}</p>
       </Link>
     </li>
+  )
+}
+
+export function VideoLink({ href }: { href?: string }) {
+  if (!href) return null
+
+  return (
+    <p className="mx-auto mt-12 max-w-[720px] px-5">
+      <a href={href} target="_blank" rel="noopener noreferrer" className={button}>
+        Δες το βίντεο
+      </a>
+    </p>
+  )
+}
+
+export function PageFallback() {
+  return (
+    <div className={`${container} min-h-screen pt-9`} role="status">
+      <span className="sr-only">Φορτώνει</span>
+      <div className="h-4 w-48 rounded bg-raised" />
+      <div className="mt-6 h-40 max-w-2xl rounded bg-raised" />
+    </div>
   )
 }

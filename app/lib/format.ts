@@ -5,6 +5,8 @@ export function stripEmoji(text: string) {
 
 export function cleanText(text?: string | null) {
   return stripEmoji(text || '')
+    // «Role: CB⏎Potential: υψηλό»: οι γραμμές ενώνονται με κόμμα αντί να κολλάνε.
+    .replace(/([^\s.,;:!?·])[^\S\n]*\n\s*(?=\p{Lu})/gu, '$1, ')
     .replace(/\s+/g, ' ')
     // Κρατάει τα σκορ («0-0») στην ίδια γραμμή.
     .replace(/(\d)-(?=\d)/g, '$1\u2060-\u2060')
@@ -13,7 +15,10 @@ export function cleanText(text?: string | null) {
 
 // Κρατάει τα άρθρα («η μάχη») στην ίδια γραμμή με τη λέξη τους.
 export function formatTitle(title?: string | null) {
-  return cleanText(title).replace(/(^|\s)(η|ο|οι|το|τα) /gi, '$1$2\u00A0')
+  return cleanText(title)
+    .replace(/(^|\s)(η|ο|οι|το|τα) /gi, '$1$2\u00A0')
+    // Το «|» μένει στο τέλος της γραμμής, όχι στην αρχή της επόμενης.
+    .replace(/ \|/g, '\u00A0|')
 }
 
 export function formatDate(date: string) {

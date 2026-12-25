@@ -1,12 +1,6 @@
 import Link from 'next/link'
 
-import { navigation } from './navigation'
-
-const socialLinks = [
-  { href: 'https://www.instagram.com/thefsrmen/', label: 'Instagram' },
-  { href: 'https://x.com/thefishermen_', label: 'X' },
-  { href: 'https://www.tiktok.com/@thefsrmen', label: 'TikTok' },
-]
+import { email, navigation, socialLinks } from './navigation'
 
 const linkClass = 'underline-offset-[6px] hover:text-chalk hover:underline'
 
@@ -40,8 +34,8 @@ export default function SiteFooter() {
                 {social.label}
               </a>
             ))}
-            <a href="mailto:thefishermen2026@gmail.com" className={linkClass}>
-              thefishermen2026@gmail.com
+            <a href={`mailto:${email}`} className={linkClass}>
+              {email}
             </a>
           </nav>
         </div>

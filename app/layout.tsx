@@ -32,7 +32,8 @@ export default function RootLayout({
   return (
     <html
       lang="el"
-      className={`${sofiaSans.variable} ${sofiaCondensed.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      className={`${sofiaSans.variable} ${sofiaCondensed.variable} h-full motion-safe:scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />

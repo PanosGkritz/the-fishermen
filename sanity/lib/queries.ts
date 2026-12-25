@@ -80,6 +80,7 @@ export const postBySlugQuery = defineQuery(`
     "slug": slug.current,
     excerpt,
     section,
+    analysisCategory,
     publishedAt,
     videoUrl,
     mainImage {
@@ -184,40 +185,20 @@ export const playerProfileBySlugQuery = defineQuery(`
     heightCm,
     lastScoutedAt,
     profileNotes,
-    "scoutingReports": *[
-      _type == "scoutingReport" &&
+    "entries": *[
+      _type in ["scoutingReport", "playerAnalysis"] &&
       player._ref == ^._id &&
       defined(slug.current) &&
       defined(publishedAt) &&
       publishedAt <= now()
     ] | order(publishedAt desc) {
       _id,
+      _type,
       title,
       "slug": slug.current,
       excerpt,
       publishedAt,
-      lastWatchedMatch,
-      season,
-      strengths,
-      weaknesses,
-      developmentAreas,
-      roleFit,
-      recommendation,
-      ratings,
-      videoUrl,
-      mainImage {
-        ...,
-        alt
-      },
-      body[]{
-        ...,
-        _type == "image" => {
-          ...,
-          asset,
-          alt,
-          caption
-        }
-      }
+      mainImage
     }
   }
 `)
@@ -230,6 +211,7 @@ export const scoutingReportBySlugQuery = defineQuery(`
     publishedAt <= now()
   ][0] {
     _id,
+    _type,
     title,
     "slug": slug.current,
     excerpt,
@@ -275,6 +257,7 @@ export const playerAnalysisListQuery = defineQuery(`
     publishedAt <= now()
   ] | order(publishedAt desc) {
     _id,
+    _type,
     title,
     "slug": slug.current,
     excerpt,
@@ -303,6 +286,7 @@ export const playerAnalysisBySlugQuery = defineQuery(`
     publishedAt <= now()
   ][0] {
     _id,
+    _type,
     title,
     "slug": slug.current,
     excerpt,
@@ -387,6 +371,7 @@ export const homepageQuery = defineQuery(`{
     "slug": slug.current,
     excerpt,
     section,
+    analysisCategory,
     publishedAt,
     mainImage
   },
@@ -405,3 +390,62 @@ export const homepageQuery = defineQuery(`{
     mainImage
   }
 }`)
+
+export const analysisPostsQuery = defineQuery(`
+  *[
+    _type == "post" &&
+    section == "analysis" &&
+    defined(slug.current) &&
+    defined(publishedAt) &&
+    publishedAt <= now()
+  ] | order(publishedAt desc) {
+    _id,
+    _type,
+    title,
+    "slug": slug.current,
+    excerpt,
+    section,
+    analysisCategory,
+    publishedAt,
+    mainImage
+  }
+`)
+
+export const recruitmentPostsQuery = defineQuery(`
+  *[
+    _type == "post" &&
+    section == "recruitment" &&
+    recruitmentCategory == $category &&
+    defined(slug.current) &&
+    defined(publishedAt) &&
+    publishedAt <= now()
+  ] | order(featured desc, publishedAt desc) {
+    _id,
+    _type,
+    title,
+    "slug": slug.current,
+    excerpt,
+    section,
+    analysisCategory,
+    publishedAt,
+    mainImage
+  }
+`)
+
+export const scoutingReportsQuery = defineQuery(`
+  *[
+    _type == "scoutingReport" &&
+    defined(slug.current) &&
+    defined(publishedAt) &&
+    publishedAt <= now()
+  ] | order(publishedAt desc) {
+    _id,
+    _type,
+    title,
+    "slug": slug.current,
+    excerpt,
+    publishedAt,
+    mainImage,
+    "player": player-> { name, club }
+  }
+`)
