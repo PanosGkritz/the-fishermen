@@ -449,3 +449,32 @@ export const scoutingReportsQuery = defineQuery(`
     "player": player-> { name, club }
   }
 `)
+
+// Ό,τι έχει δική του σελίδα: για το sitemap και για να ετοιμάζονται οι σελίδες στο build.
+export const publishedPagesQuery = defineQuery(`
+  *[
+    defined(slug.current) && (
+      (
+        _type in ["post", "scoutingReport", "playerAnalysis"] &&
+        defined(publishedAt) &&
+        publishedAt <= now()
+      ) || (
+        _type == "player" &&
+        playerStatus != "archived" &&
+        count(
+          *[
+            _type in ["scoutingReport", "playerAnalysis"] &&
+            player._ref == ^._id &&
+            defined(slug.current) &&
+            defined(publishedAt) &&
+            publishedAt <= now()
+          ]
+        ) > 0
+      )
+    )
+  ] | order(_updatedAt desc) {
+    _type,
+    "slug": slug.current,
+    _updatedAt
+  }
+`)

@@ -1,8 +1,12 @@
-import type { Metadata } from 'next'
-
 import { RecruitmentPage } from '../RecruitmentPage'
+import { pageMetadata } from '@/app/lib/metadata'
 
-export const metadata: Metadata = { title: 'Market opportunities' }
+export const metadata = pageMetadata({
+  title: 'Market opportunities',
+  path: '/recruitment/market-opportunities',
+  description:
+    'Παίκτες και ευκαιρίες στην αγορά μεταγραφών που αξίζει να προσέξουν οι ομάδες.',
+})
 
 export default function Page() {
   return (

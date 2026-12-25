@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
@@ -12,7 +13,8 @@ import {
   type Entry,
 } from '@/app/components/story'
 import { cleanText, formatDate } from '@/app/lib/format'
-import { client } from '@/sanity/lib/client'
+import { pageMetadata } from '@/app/lib/metadata'
+import { fetchContent, publishedSlugs } from '@/sanity/lib/fetch'
 import { playerProfileBySlugQuery } from '@/sanity/lib/queries'
 
 type PlayerProfile = Player & {
@@ -30,9 +32,26 @@ type PageProps = { params: Promise<{ slug: string }> }
 
 const feet: Record<string, string> = { right: 'Δεξί', left: 'Αριστερό', both: 'Και τα δύο' }
 
+const getPlayer = (slug: string) => fetchContent<PlayerProfile | null>(playerProfileBySlugQuery, { slug })
+
+export const generateStaticParams = () => publishedSlugs('player')
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const player = await getPlayer(slug)
+  if (!player) return {}
+
+  return pageMetadata({
+    title: player.name,
+    description: player.profileNotes || `Προφίλ παίκτη: ${playerLine(player)}`,
+    path: `/scouting/players/${slug}`,
+    image: player.photo,
+  })
+}
+
 async function PlayerContent({ params }: PageProps) {
   const { slug } = await params
-  const player = await client.fetch<PlayerProfile | null>(playerProfileBySlugQuery, { slug })
+  const player = await getPlayer(slug)
 
   if (!player) notFound()
 

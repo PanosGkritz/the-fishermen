@@ -1,12 +1,16 @@
-import type { Metadata } from 'next'
-
 import FilterableGrid from '@/app/components/FilterableGrid'
 import { EmptyNote, PageHeader, cardGrid, type Player } from '@/app/components/listing'
 import { ScoutingCard, container, type Entry } from '@/app/components/story'
+import { pageMetadata } from '@/app/lib/metadata'
 import { fetchContent } from '@/sanity/lib/fetch'
 import { playerAnalysisListQuery } from '@/sanity/lib/queries'
 
-export const metadata: Metadata = { title: 'Player analysis' }
+export const metadata = pageMetadata({
+  title: 'Player analysis',
+  path: '/scouting/player-analysis',
+  description:
+    'Σε βάθος ανάλυση των χαρακτηριστικών και των εμφανίσεων των παικτών.',
+})
 
 type PlayerAnalysis = Entry & { analysisType?: string; player?: Pick<Player, 'name' | 'club'> }
 

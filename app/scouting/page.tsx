@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageHeader, PlayerCard, cardGrid, type Player } from '@/app/components/listing'
@@ -10,6 +9,7 @@ import {
   displayTitle,
   type Entry,
 } from '@/app/components/story'
+import { pageMetadata } from '@/app/lib/metadata'
 import { fetchContent } from '@/sanity/lib/fetch'
 import {
   featuredPlayersQuery,
@@ -17,7 +17,12 @@ import {
   scoutingReportsQuery,
 } from '@/sanity/lib/queries'
 
-export const metadata: Metadata = { title: 'Scouting' }
+export const metadata = pageMetadata({
+  title: 'Scouting',
+  path: '/scouting',
+  description:
+    'Προφίλ παικτών, scouting reports και ανάλυση αγωνιστικού ρόλου.',
+})
 
 export default async function ScoutingPage() {
   const [reports, analyses, players] = await Promise.all([

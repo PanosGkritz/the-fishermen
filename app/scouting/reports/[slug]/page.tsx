@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import type { PortableTextBlock } from '@portabletext/react'
@@ -14,7 +15,8 @@ import {
   type Entry,
 } from '@/app/components/story'
 import { cleanText } from '@/app/lib/format'
-import { client } from '@/sanity/lib/client'
+import { pageMetadata } from '@/app/lib/metadata'
+import { fetchContent, publishedSlugs } from '@/sanity/lib/fetch'
 import { scoutingReportBySlugQuery } from '@/sanity/lib/queries'
 
 type Report = Entry & {
@@ -70,9 +72,27 @@ function TextSection({ title, text }: { title: string; text?: string }) {
 
 const score = (value?: number) => (value == null ? undefined : `${value}/10`)
 
+const getReport = (slug: string) => fetchContent<Report | null>(scoutingReportBySlugQuery, { slug })
+
+export const generateStaticParams = () => publishedSlugs('scoutingReport')
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const report = await getReport(slug)
+  if (!report) return {}
+
+  return pageMetadata({
+    title: `${shortTitle(report)}: scouting report`,
+    description: report.excerpt,
+    path: `/scouting/reports/${slug}`,
+    image: report.mainImage,
+    publishedAt: report.publishedAt,
+  })
+}
+
 async function ReportContent({ params }: PageProps) {
   const { slug } = await params
-  const report = await client.fetch<Report | null>(scoutingReportBySlugQuery, { slug })
+  const report = await getReport(slug)
 
   if (!report) notFound()
 

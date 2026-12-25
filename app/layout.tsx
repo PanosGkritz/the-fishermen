@@ -2,6 +2,7 @@
 import type { Metadata } from 'next'
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google'
 import './globals.css'
+import { home, siteUrl } from './lib/metadata'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
 
@@ -16,12 +17,12 @@ const sofiaCondensed = Sofia_Sans_Extra_Condensed({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'THE FISHERMEN | Scouting · Analysis · Recruitment',
+    default: home.title,
     template: '%s | THE FISHERMEN',
   },
-  description:
-    'Independent football analysis, scouting and recruitment insights.',
+  description: home.description,
 }
 
 export default function RootLayout({

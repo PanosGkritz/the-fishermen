@@ -1,14 +1,19 @@
-import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { ArticleList, PageHeader, Tabs } from '@/app/components/listing'
 import { container, type Entry } from '@/app/components/story'
+import { pageMetadata } from '@/app/lib/metadata'
 import { fetchContent } from '@/sanity/lib/fetch'
 import { analysisPostsQuery } from '@/sanity/lib/queries'
 
 import { ofiEntry } from './ofi/entry'
 
-export const metadata: Metadata = { title: 'Analysis' }
+export const metadata = pageMetadata({
+  title: 'Analysis',
+  path: '/analysis',
+  description:
+    'Η αγωνιστική ταυτότητα των ομάδων, η ανάλυση αγώνων και τα δεδομένα απόδοσης.',
+})
 
 type PageProps = { searchParams: Promise<{ category?: string }> }
 

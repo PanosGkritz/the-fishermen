@@ -1,7 +1,16 @@
 import { EntryMeta, StoryHeader } from '@/app/components/story'
 import { ReadNext, prose } from '@/app/components/ArticleBody'
+import { pageMetadata } from '@/app/lib/metadata'
 
 import { ofiEntry } from './entry'
+
+export const metadata = pageMetadata({
+  title: ofiEntry.title,
+  description: ofiEntry.excerpt,
+  path: '/analysis/ofi',
+  localImage: ofiEntry.localImage,
+  publishedAt: ofiEntry.publishedAt,
+})
 
 export default function OFIArticlePage() {
   return (

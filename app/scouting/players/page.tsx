@@ -1,12 +1,16 @@
-import type { Metadata } from 'next'
-
 import FilterableGrid from '@/app/components/FilterableGrid'
 import { EmptyNote, PageHeader, PlayerCard, cardGrid, type Player } from '@/app/components/listing'
 import { container } from '@/app/components/story'
+import { pageMetadata } from '@/app/lib/metadata'
 import { fetchContent } from '@/sanity/lib/fetch'
 import { playerProfilesQuery } from '@/sanity/lib/queries'
 
-export const metadata: Metadata = { title: 'Player profiles' }
+export const metadata = pageMetadata({
+  title: 'Player profiles',
+  path: '/scouting/players',
+  description:
+    'Προφίλ παικτών με τεχνική και τακτική αξιολόγηση, δυνατά και αδύναμα σημεία.',
+})
 
 export default async function PlayerProfilesPage() {
   const players = await fetchContent<Player[]>(playerProfilesQuery)

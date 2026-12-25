@@ -1,10 +1,15 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { email, socialLinks } from '../components/navigation'
 import { button, container, displayTitle } from '../components/story'
+import { pageMetadata } from '@/app/lib/metadata'
 
-export const metadata: Metadata = { title: 'About' }
+export const metadata = pageMetadata({
+  title: 'About',
+  path: '/about',
+  description:
+    'Ποιοι είμαστε: ανεξάρτητη ανάλυση, scouting και τεκμηριωμένες μεταγραφικές προτάσεις για το ποδόσφαιρο.',
+})
 
 const areas = [
   {

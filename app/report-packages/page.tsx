@@ -1,17 +1,17 @@
-import type { Metadata } from 'next'
-
 import { ContactButtons } from '@/app/components/ContactButtons'
 import { FishSchool } from '@/app/components/FishSchool'
 import { email, socialLinks } from '@/app/components/navigation'
 import { container, displayTitle } from '@/app/components/story'
 
 import { PackageArt, type PackageArtKind } from './PackageArt'
+import { pageMetadata } from '@/app/lib/metadata'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'Report packages',
+  path: '/report-packages',
   description:
     'Προσωπικά scouting reports για παίκτες και ατζέντηδες, από μία σελίδα μέχρι πλήρες report με βίντεο.',
-}
+})
 
 const packages: { kind: PackageArtKind; name: string; summary: string; contents: string[] }[] = [
   {

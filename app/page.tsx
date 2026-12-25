@@ -14,6 +14,9 @@ import {
   getHomepage,
   leadPhoto,
 } from './components/story'
+import { home, pageMetadata } from './lib/metadata'
+
+export const metadata = pageMetadata({ ...home, path: '/' })
 
 export default async function Home() {
   const { posts, scouting } = await getHomepage()

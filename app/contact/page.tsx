@@ -1,12 +1,17 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageHeader } from '../components/listing'
 import { email, socialLinks } from '../components/navigation'
 import { button, container } from '../components/story'
 import ContactForm from './ContactForm'
+import { pageMetadata } from '@/app/lib/metadata'
 
-export const metadata: Metadata = { title: 'Contact' }
+export const metadata = pageMetadata({
+  title: 'Contact',
+  path: '/contact',
+  description:
+    'Επικοινώνησε μαζί μας για ερωτήσεις, συνεργασίες ή ένα scouting report.',
+})
 
 const heading = 'font-display text-[32px] font-bold leading-[1.02] md:text-4xl'
 

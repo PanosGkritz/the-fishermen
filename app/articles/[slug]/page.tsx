@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import type { PortableTextBlock } from '@portabletext/react'
@@ -11,7 +12,8 @@ import {
   leadPhoto,
   type Entry,
 } from '@/app/components/story'
-import { client } from '@/sanity/lib/client'
+import { pageMetadata } from '@/app/lib/metadata'
+import { fetchContent, publishedSlugs } from '@/sanity/lib/fetch'
 import type { SanityImage } from '@/sanity/lib/image'
 import { postBySlugQuery } from '@/sanity/lib/queries'
 
@@ -24,9 +26,27 @@ type Article = Entry & {
 
 type PageProps = { params: Promise<{ slug: string }> }
 
+const getArticle = (slug: string) => fetchContent<Article | null>(postBySlugQuery, { slug })
+
+export const generateStaticParams = () => publishedSlugs('post')
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const article = await getArticle(slug)
+  if (!article) return {}
+
+  return pageMetadata({
+    title: article.title,
+    description: article.excerpt,
+    path: `/articles/${slug}`,
+    image: article.mainImage,
+    publishedAt: article.publishedAt,
+  })
+}
+
 async function ArticleContent({ params }: PageProps) {
   const { slug } = await params
-  const article = await client.fetch<Article | null>(postBySlugQuery, { slug })
+  const article = await getArticle(slug)
 
   if (!article) notFound()
 

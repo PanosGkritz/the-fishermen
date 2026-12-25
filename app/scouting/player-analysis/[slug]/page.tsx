@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import type { PortableTextBlock } from '@portabletext/react'
@@ -12,7 +13,8 @@ import {
   leadPhoto,
   type Entry,
 } from '@/app/components/story'
-import { client } from '@/sanity/lib/client'
+import { pageMetadata } from '@/app/lib/metadata'
+import { fetchContent, publishedSlugs } from '@/sanity/lib/fetch'
 import { playerAnalysisBySlugQuery } from '@/sanity/lib/queries'
 
 type PlayerAnalysis = Entry & {
@@ -23,9 +25,27 @@ type PlayerAnalysis = Entry & {
 
 type PageProps = { params: Promise<{ slug: string }> }
 
+const getAnalysis = (slug: string) => fetchContent<PlayerAnalysis | null>(playerAnalysisBySlugQuery, { slug })
+
+export const generateStaticParams = () => publishedSlugs('playerAnalysis')
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const analysis = await getAnalysis(slug)
+  if (!analysis) return {}
+
+  return pageMetadata({
+    title: analysis.title,
+    description: analysis.excerpt,
+    path: `/scouting/player-analysis/${slug}`,
+    image: analysis.mainImage,
+    publishedAt: analysis.publishedAt,
+  })
+}
+
 async function PlayerAnalysisContent({ params }: PageProps) {
   const { slug } = await params
-  const analysis = await client.fetch<PlayerAnalysis | null>(playerAnalysisBySlugQuery, { slug })
+  const analysis = await getAnalysis(slug)
 
   if (!analysis) notFound()
 
