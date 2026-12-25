@@ -1,17 +1,18 @@
 
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google'
 import './globals.css'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+
+const sofiaSans = Sofia_Sans({
+  variable: '--font-sofia-sans',
+  subsets: ['latin', 'greek'],
 })
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+const sofiaCondensed = Sofia_Sans_Extra_Condensed({
+  variable: '--font-sofia-condensed',
+  subsets: ['latin', 'greek'],
 })
 
 export const metadata: Metadata = {
@@ -30,8 +31,8 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang="el"
+      className={`${sofiaSans.variable} ${sofiaCondensed.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />

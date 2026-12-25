@@ -45,30 +45,6 @@ export const featuredPostsQuery = defineQuery(`
   }
 `)
 
-export const featuredAnalysisQuery = defineQuery(`
-  *[
-    _type == "post" &&
-    section == "analysis" &&
-    defined(slug.current) &&
-    defined(publishedAt) &&
-    publishedAt <= now()
-  ] | order(featured desc, publishedAt desc)[0] {
-    _id,
-    _type,
-    title,
-    "slug": slug.current,
-    excerpt,
-    section,
-    featured,
-    publishedAt,
-    mainImage {
-      ...,
-      alt
-    },
-    "authorName": author->name
-  }
-`)
-
 export const postsBySectionQuery = defineQuery(`
   *[
     _type == "post" &&
@@ -397,27 +373,37 @@ export const featuredPlayersQuery = defineQuery(`
   }
 `)
 
-export const latestHomepageContentQuery = defineQuery(`
-  *[
-    _type in ["post", "scoutingReport", "playerAnalysis"] &&
+export const homepageQuery = defineQuery(`{
+  "posts": *[
+    _type == "post" &&
     defined(slug.current) &&
     defined(publishedAt) &&
     publishedAt <= now()
-  ] | order(publishedAt desc)[0...10] {
+  ] | order(publishedAt desc)[0...5] {
+    _id,
+    _type,
+    title,
+    "slug": slug.current,
+    excerpt,
+    section,
+    publishedAt,
+    mainImage {
+      ...,
+      "dimensions": asset->metadata.dimensions
+    }
+  },
+  "scouting": *[
+    _type in ["scoutingReport", "playerAnalysis"] &&
+    defined(slug.current) &&
+    defined(publishedAt) &&
+    publishedAt <= now()
+  ] | order(publishedAt desc)[0...3] {
     _id,
     _type,
     title,
     "slug": slug.current,
     excerpt,
     publishedAt,
-    mainImage {
-      ...,
-      alt
-    },
-    "section": select(
-      _type == "post" => section,
-      _type == "scoutingReport" => "scouting",
-      _type == "playerAnalysis" => "scouting"
-    )
+    mainImage
   }
-`)
+}`)

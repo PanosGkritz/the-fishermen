@@ -1,401 +1,274 @@
+import { cacheLife } from 'next/cache'
+import Link from 'next/link'
+import type { SanityImageSource } from '@sanity/image-url'
 
-'use client'
-
-import { useEffect, useRef, useState } from 'react'
+import { cleanText, formatDate, formatTitle } from '@/app/lib/format'
 import { client } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
-import {
-  featuredAnalysisQuery,
-  latestHomepageContentQuery,
-} from '@/sanity/lib/queries'
+import { homepageQuery } from '@/sanity/lib/queries'
 
-type Article = {
+type Image = {
+  asset?: { _ref?: string }
+  alt?: string
+  dimensions?: { width: number; height: number }
+}
+
+type Entry = {
   _id: string
-  _type?: string
+  _type: 'post' | 'scoutingReport' | 'playerAnalysis'
   title: string
   slug: string
   excerpt?: string
   section?: string
-  contentLabel?: string
-  featured?: boolean
-  publishedAt?: string
-  mainImage?: {
-    asset?: {
-      _ref?: string
-      _id?: string
-    }
-    alt?: string
-  }
+  publishedAt: string
+  mainImage?: Image
 }
 
-const ofiArticle: Article = {
-  _id: 'manual-ofi-analysis',
-  _type: 'post',
-  title: 'How OFI surprised Greece — and built a team Europe should watch',
-  slug: 'ofi',
-  excerpt: 'Team DNA · Pressing · Defensive structure · Recruitment',
-  section: 'analysis',
-  contentLabel: 'TEAM ANALYSIS',
-  publishedAt: '2026-10-09T12:00:00Z',
+type Homepage = { posts: Entry[]; scouting: Entry[] }
+
+const container = 'mx-auto max-w-[1360px] px-5 md:px-10 lg:px-14'
+const displayTitle = 'font-display font-extrabold uppercase text-balance'
+const button =
+  'inline-block rounded-full border border-chalk px-[26px] py-3.5 font-semibold transition-colors hover:bg-soft hover:text-navy'
+
+// Αν το Sanity δεν απαντήσει, το Next.js κρατάει την τελευταία σωστή εκδοχή της σελίδας.
+async function getHomepage(): Promise<Homepage> {
+  'use cache'
+  cacheLife({ stale: 300, revalidate: 60 })
+
+  return client.fetch<Homepage>(homepageQuery)
 }
 
-function articleHref(article: Article) {
-  if (article.slug === 'ofi') {
-    return '/analysis/ofi'
-  }
-
-  if (article._type === 'scoutingReport') {
-    return `/scouting/reports/${article.slug}`
-  }
-
-  if (article._type === 'playerAnalysis') {
-    return `/scouting/player-analysis/${article.slug}`
-  }
-
-  return `/articles/${article.slug}`
+function entryHref(entry: Entry) {
+  if (entry._type === 'scoutingReport') return `/scouting/reports/${entry.slug}`
+  if (entry._type === 'playerAnalysis') return `/scouting/player-analysis/${entry.slug}`
+  return `/articles/${entry.slug}`
 }
 
-function formatDate(date?: string) {
-  if (!date) return ''
-
-  return new Date(date)
-    .toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
-    .toUpperCase()
+function entryLabel(entry: Entry) {
+  if (entry._type === 'scoutingReport') return 'Scouting report'
+  if (entry._type === 'playerAnalysis') return 'Player analysis'
+  if (entry.section === 'scouting') return 'Scouting'
+  if (entry.section === 'recruitment') return 'Recruitment'
+  return 'Analysis'
 }
 
-function getImageUrl(article: Article) {
-  if (article.slug === 'ofi') {
-    return '/OFI-1.jpg'
-  }
-
-  if (!article.mainImage?.asset) {
-    return null
-  }
-
-  return urlFor(article.mainImage).width(900).height(600).url()
-}
-
-function LatestSlider() {
-  const [articles, setArticles] = useState<Article[]>([])
-  const [loading, setLoading] = useState(true)
-  const sliderRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    let active = true
-
-    async function loadArticles() {
-      try {
-        const result: Article[] = await client.fetch(
-          latestHomepageContentQuery,
-        )
-
-        const combined = [
-          ofiArticle,
-          ...(result || []).filter((article) => article.slug !== 'ofi'),
-        ].sort(
-          (a, b) =>
-            new Date(b.publishedAt || 0).getTime() -
-            new Date(a.publishedAt || 0).getTime(),
-        )
-
-        if (active) {
-          setArticles(combined)
-        }
-      } catch (error) {
-        console.error('Could not load latest articles:', error)
-
-        if (active) {
-          setArticles([ofiArticle])
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadArticles()
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  function moveSlider(direction: 'left' | 'right') {
-    if (!sliderRef.current) return
-
-    const slider = sliderRef.current
-    const card = slider.querySelector<HTMLElement>('[data-article-card]')
-    const distance = card ? card.offsetWidth + 24 : slider.clientWidth
-
-    slider.scrollBy({
-      left: direction === 'right' ? distance : -distance,
-      behavior: 'smooth',
-    })
-  }
-
+function EntryMeta({ entry, stacked }: { entry: Entry; stacked?: boolean }) {
   return (
-    <div>
-      <div className="mb-6 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => moveSlider('left')}
-          aria-label="Previous articles"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#cfc8ba] text-xl transition-all duration-300 hover:border-[#10202b] hover:bg-[#10202b] hover:text-[#f5f1e8]"
-        >
-          ←
-        </button>
+    <p className="text-[15px] text-muted">
+      <span className={`mr-3 font-semibold text-chalk ${stacked ? 'md:block' : ''}`}>
+        {entryLabel(entry)}
+      </span>
+      <time dateTime={entry.publishedAt}>{formatDate(entry.publishedAt)}</time>
+    </p>
+  )
+}
 
-        <button
-          type="button"
-          onClick={() => moveSlider('right')}
-          aria-label="Next articles"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#cfc8ba] text-xl transition-all duration-300 hover:border-[#10202b] hover:bg-[#10202b] hover:text-[#f5f1e8]"
-        >
-          →
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="h-[440px] animate-pulse rounded-2xl bg-[#e8e2d7]"
-            />
-          ))}
-        </div>
-      ) : articles.length > 0 ? (
-        <div
-          ref={sliderRef}
-          className="flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {articles.map((article) => {
-            const imageUrl = getImageUrl(article)
-
-            const label =
-              article.contentLabel ||
-              (article.section
-                ? article.section.toUpperCase()
-                : 'THE FISHERMEN')
-
-            return (
-              <a
-                key={article._id}
-                href={articleHref(article)}
-                data-article-card
-                className="group w-[85%] flex-none snap-start overflow-hidden rounded-2xl border border-[#d4cec2] bg-[#faf8f2] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:w-[60%] md:w-[calc((100%-3rem)/3)]"
-              >
-                <div className="h-56 overflow-hidden rounded-t-2xl bg-[#0c2234]">
-                  {imageUrl ? (
-                    <img
-                      src={imageUrl}
-                      alt={article.mainImage?.alt || article.title}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <span className="text-xs tracking-[0.2em] text-[#bdb5a5]">
-                        THE FISHERMEN
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-7">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[10px] tracking-[0.18em] text-[#7b8589]">
-                      {label}
-                    </p>
-
-                    {article.publishedAt && (
-                      <p className="text-[10px] text-[#8a9498]">
-                        {formatDate(article.publishedAt)}
-                      </p>
-                    )}
-                  </div>
-
-                  <h3 className="mt-6 font-serif text-2xl leading-tight transition-colors duration-300 group-hover:text-[#68757b]">
-                    {article.title}
-                  </h3>
-
-                  {article.excerpt && (
-                    <p className="mt-5 line-clamp-3 text-sm leading-6 text-[#68757b]">
-                      {article.excerpt}
-                    </p>
-                  )}
-
-                  <p className="mt-7 text-[10px] tracking-[0.15em] text-[#526068]">
-                    READ MORE →
-                  </p>
-                </div>
-              </a>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-[#d4cec2] bg-[#faf8f2] px-6 py-12 text-center">
-          <p className="text-sm leading-7 text-[#68757b]">
-            New analysis, scouting reports and recruitment insights will appear
-            here as they are published.
-          </p>
-        </div>
+function Thumbnail({
+  image,
+  width,
+  height,
+  className,
+}: {
+  image?: Image
+  width: number
+  height: number
+  className: string
+}) {
+  return (
+    <div className={`overflow-hidden rounded bg-line ${className}`}>
+      {image?.asset && (
+        <img
+          src={urlFor(image as SanityImageSource).width(width).height(height).auto('format').url()}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover object-[50%_25%]"
+        />
       )}
     </div>
   )
 }
 
-function FeaturedAnalysis() {
-  const [article, setArticle] = useState<Article | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let active = true
-
-    async function loadFeaturedAnalysis() {
-      try {
-        const result: Article | null = await client.fetch(
-          featuredAnalysisQuery,
-        )
-
-        if (active) {
-          setArticle(result || ofiArticle)
-        }
-      } catch (error) {
-        console.error('Could not load featured analysis:', error)
-
-        if (active) {
-          setArticle(ofiArticle)
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadFeaturedAnalysis()
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (loading) {
-    return (
-      <div
-        aria-label="Loading featured analysis"
-        className="relative block min-h-[460px] animate-pulse overflow-hidden rounded-2xl border border-[#294052] bg-[#102738]"
-      >
-        <div className="absolute inset-x-0 bottom-0 p-8">
-          <div className="mb-4 h-3 w-36 rounded bg-[#294052]" />
-          <div className="h-8 max-w-md rounded bg-[#294052]" />
-          <div className="mt-4 h-4 max-w-sm rounded bg-[#294052]" />
-        </div>
-      </div>
-    )
-  }
-
-  if (!article) return null
-
-  const imageUrl = getImageUrl(article)
+function LeadStory({ entry }: { entry: Entry }) {
+  const image = entry.mainImage
+  const { width, height } = image?.dimensions ?? { width: 1200, height: 800 }
+  const landscape = width > height
+  // Ολόκληρη η φωτογραφία, χωρίς το crop του Studio, για να μην κόβονται πρόσωπα.
+  const imageUrl = (size: number) =>
+    urlFor(image as SanityImageSource)
+      .ignoreImageParams()
+      .width(size)
+      .fit('max')
+      .auto('format')
+      .url()
 
   return (
-    <a
-      href={articleHref(article)}
-      className="group relative block min-h-[460px] overflow-hidden rounded-2xl border border-[#294052] bg-[#0c2234]"
+    <section
+      className={`${container} grid gap-x-16 pb-15 pt-4 md:grid-rows-[auto_1fr] md:pb-22 md:pt-9 ${
+        landscape ? 'md:grid-cols-[1fr_1.1fr]' : 'md:grid-cols-[1.45fr_1fr]'
+      }`}
     >
-      {imageUrl && (
-        <img
-          src={imageUrl}
-          alt={article.mainImage?.alt || article.title}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
+      <div>
+        <EntryMeta entry={entry} />
+        <h1
+          className={`${displayTitle} mt-2.5 text-[clamp(42px,12.4vw,72px)] leading-[0.9] md:mt-4 ${
+            landscape
+              ? 'md:text-[clamp(46px,5.8vw,86px)]'
+              : 'md:text-[clamp(46px,6.3vw,92px)]'
+          }`}
+        >
+          <Link href={entryHref(entry)}>{formatTitle(entry.title)}</Link>
+        </h1>
+      </div>
+
+      {image?.asset && (
+        <div className="mt-6 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0">
+          <img
+            src={imageUrl(1000)}
+            srcSet={[480, 800, 1200, 1600].map((size) => `${imageUrl(size)} ${size}w`).join(', ')}
+            sizes={landscape ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 38vw, 100vw'}
+            width={width}
+            height={height}
+            alt={image.alt || ''}
+            fetchPriority="high"
+            className="h-auto w-full rounded"
+          />
+        </div>
       )}
 
-      <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-[#071827] via-[#071827]/55 to-transparent" />
-
-      <div className="absolute inset-x-0 bottom-0 p-8">
-        <p className="mb-4 text-[10px] tracking-[0.2em] text-[#d0c7b5]">
-          FEATURED ANALYSIS
-        </p>
-
-        <h2 className="max-w-xl font-serif text-3xl leading-tight md:text-4xl">
-          {article.title}
-        </h2>
-
-        {article.excerpt && (
-          <p className="mt-5 text-sm leading-6 text-[#d1d8da]">
-            {article.excerpt}
+      <div className="mt-6 md:mt-7">
+        {entry.excerpt && (
+          <p className="mb-6 max-w-[48ch] text-[17px] leading-relaxed text-soft md:text-[19px]">
+            {cleanText(entry.excerpt)}
           </p>
         )}
-
-        <p className="mt-6 text-xs tracking-[0.15em] text-[#d0c7b5]">
-          READ ANALYSIS →
-        </p>
+        <Link href={entryHref(entry)} className={`${button} bg-chalk text-navy`}>
+          Διάβασε την ανάλυση
+        </Link>
       </div>
-    </a>
+    </section>
   )
 }
 
-export default function Home() {
-  function scrollToLatest() {
-    document.getElementById('latest')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
+function SectionHead({ title, href, link }: { title: string; href: string; link: string }) {
+  return (
+    <div className="mb-6 flex items-baseline justify-between gap-4">
+      <h2 className={`${displayTitle} text-[42px] leading-none md:text-[52px]`}>{title}</h2>
+      <Link href={href} className="text-muted underline-offset-[6px] hover:text-chalk hover:underline">
+        {link}
+      </Link>
+    </div>
+  )
+}
+
+function ArticleRow({ entry }: { entry: Entry }) {
+  return (
+    <li className="border-t border-line">
+      <Link
+        href={entryHref(entry)}
+        className="group grid grid-cols-[1fr_108px] items-center gap-x-[18px] gap-y-2 py-[18px] md:grid-cols-[150px_1fr_220px] md:gap-x-8 md:py-6"
+      >
+        <div className="col-span-2 md:col-span-1">
+          <EntryMeta entry={entry} stacked />
+        </div>
+        <div>
+          <h3 className="text-balance font-display text-[27px] font-bold leading-[1.02] decoration-2 underline-offset-[5px] group-hover:underline md:text-4xl md:leading-[1.02]">
+            {formatTitle(entry.title)}
+          </h3>
+          {/* Το line-clamp ορίζει δικό του display, γι' αυτό το hidden μπαίνει στο εξωτερικό div. */}
+          <div className="hidden md:block">
+            <p className="mt-2 line-clamp-2 max-w-[66ch] text-muted">{cleanText(entry.excerpt)}</p>
+          </div>
+        </div>
+        <Thumbnail
+          image={entry.mainImage}
+          width={640}
+          height={400}
+          className="aspect-square md:aspect-[16/10]"
+        />
+      </Link>
+    </li>
+  )
+}
+
+function ScoutingCard({ entry }: { entry: Entry }) {
+  return (
+    <li>
+      <Link href={entryHref(entry)} className="group block">
+        <Thumbnail
+          image={entry.mainImage}
+          width={960}
+          height={720}
+          className="mb-[18px] aspect-[4/3]"
+        />
+        <EntryMeta entry={entry} />
+        <h3 className="mt-1 text-balance font-display text-[32px] font-bold leading-[1.02] decoration-2 underline-offset-[5px] group-hover:underline md:text-4xl md:leading-[1.02]">
+          {/* «Lutfi Dalipi | SCOUTING REPORT»: το είδος φαίνεται ήδη από πάνω. */}
+          {formatTitle(entry.title.split(/\s[|/]\s/)[0])}
+        </h3>
+        <p className="mt-2.5 line-clamp-3 text-soft">{cleanText(entry.excerpt)}</p>
+      </Link>
+    </li>
+  )
+}
+
+export default async function Home() {
+  const { posts, scouting } = await getHomepage()
+  const [lead, ...latest] = posts
 
   return (
-    <main className="min-h-screen bg-[#071827] text-[#eee8da]">
-      <section className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-2 md:items-center">
-        <div>
-          <p className="mb-5 text-xs tracking-[0.25em] text-[#bdb5a5]">
-            FOOTBALL INTELLIGENCE
-          </p>
+    <main>
+      {lead && <LeadStory entry={lead} />}
 
-          <h1 className="max-w-3xl font-serif text-5xl leading-[0.95] md:text-7xl">
-            Δες το παιχνίδι διαφορετικά.
-          </h1>
+      {latest.length > 0 && (
+        <section className={`${container} pb-14 md:pb-22`}>
+          <SectionHead title="Latest" href="/analysis" link="Όλα τα άρθρα" />
+          <ul>
+            {latest.map((entry) => (
+              <ArticleRow key={entry._id} entry={entry} />
+            ))}
+          </ul>
+        </section>
+      )}
 
-          <p className="mt-7 max-w-xl text-base leading-7 text-[#b6c0c4]">
-           Ανεξάρτητη ποδοσφαιρική ανάλυση, scouting και αξιολόγηση παικτών. Αναζητούμε τις λεπτομέρειες που κάνουν τη διαφορά, αναλύουμε όσα δεν φαίνονται με την πρώτη ματιά και ανακαλύπτουμε τις ιστορίες πίσω από την απόδοση.
-          </p>
-
-          <button
-            type="button"
-            onClick={scrollToLatest}
-            className="mt-8 inline-block rounded-full border border-[#eee8da] px-6 py-3 text-xs tracking-[0.15em] transition-all duration-300 hover:bg-[#eee8da] hover:text-[#071827]"
-          >
-            EXPLORE THE LATEST ↓
-          </button>
-        </div>
-
-        <FeaturedAnalysis />
-      </section>
+      {scouting.length > 0 && (
+        <section className="bg-raised py-14 md:py-20">
+          <div className={container}>
+            <SectionHead title="Scouting" href="/scouting" link="Όλο το scouting" />
+            <ul className="grid gap-9 md:grid-cols-3 md:gap-8">
+              {scouting.map((entry) => (
+                <ScoutingCard key={entry._id} entry={entry} />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section
-        id="latest"
-        className="scroll-mt-6 bg-[#f5f1e8] px-6 py-20 text-[#10202b]"
+        className={`${container} grid gap-6 py-16 md:grid-cols-[1.35fr_1fr] md:items-end md:gap-16 md:py-26`}
       >
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-10 flex items-end justify-between border-b border-[#cfc8ba] pb-4">
-            <div>
-              <p className="mb-2 text-[10px] tracking-[0.2em] text-[#7b8589]">
-                THE LATEST
-              </p>
-
-              <h2 className="text-sm font-semibold tracking-[0.18em]">
-                LATEST FROM THE FISHERMEN
-              </h2>
-            </div>
+        <h2 className={`${displayTitle} text-[clamp(42px,4.7vw,68px)] leading-[0.9]`}>
+          <span className="block">Η θάλασσα έχει πολλά ψάρια.</span>
+          <span className="block">Φρόντισε να ξεχωρίσεις.</span>
+        </h2>
+        <div>
+          <p className="max-w-[44ch] text-[17px] leading-relaxed text-soft md:text-[19px]">
+            Φτιάχνουμε scouting reports για παίκτες και ατζέντηδες. Στείλε μας μήνυμα για
+            περισσότερες λεπτομέρειες και για να βρούμε το πακέτο που σου ταιριάζει.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href="https://www.instagram.com/thefsrmen/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${button} bg-chalk text-navy`}
+            >
+              Μήνυμα στο Instagram
+            </a>
+            <a href="mailto:thefishermen2026@gmail.com" className={button}>
+              Στείλε email
+            </a>
           </div>
-
-          <LatestSlider />
         </div>
       </section>
     </main>
