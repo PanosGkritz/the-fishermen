@@ -23,6 +23,8 @@ export const metadata: Metadata = {
     template: '%s | THE FISHERMEN',
   },
   description: home.description,
+  // Google Search Console. Αν σβηστεί, χάνεται η επαλήθευση.
+  verification: { google: 'eoYVlnftJTa1x_93Hi183yQ288-K-OrPvVyQV97NCE4' },
 }
 
 export default function RootLayout({
